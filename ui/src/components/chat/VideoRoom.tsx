@@ -1,0 +1,220 @@
+import { useEffect, useRef } from "react";
+import { useShallow } from "zustand/react/shallow";
+import { useCallStore } from "@/store/useCallStore";
+import { useGlobalSocket } from "@/providers/SocketProvider";
+import RemotePeerTile from "./RemotePeerTile";
+
+const getGridClasses = (count: number): string => {
+  if (count <= 1) return "grid-cols-1 grid-rows-1";
+  if (count === 2) return "grid-cols-1 md:grid-cols-2 auto-rows-fr";
+  if (count <= 4) return "grid-cols-2 auto-rows-fr";
+  return "grid-cols-2 lg:grid-cols-3 auto-rows-fr";
+};
+
+export default function VideoRoom() {
+  const {
+    status,
+    roomId,
+    localStream,
+    isMicMuted,
+    isCameraOff,
+    peers,
+    isGroup,
+    endCall,
+    toggleMic,
+    toggleCamera,
+  } = useCallStore(
+    useShallow((state) => ({
+      status: state.status,
+      roomId: state.roomId,
+      localStream: state.localStream,
+      isMicMuted: state.isMicMuted,
+      isCameraOff: state.isCameraOff,
+      peers: state.peers,
+      isGroup: state.isGroup,
+      endCall: state.endCall,
+      toggleMic: state.toggleMic,
+      toggleCamera: state.toggleCamera,
+    })),
+  );
+
+  const peerList = Object.values(peers);
+  const localVideoRef = useRef<HTMLVideoElement>(null);
+  const socket = useGlobalSocket();
+
+  const handleEndCall = () => {
+    if (socket && roomId) {
+      socket.emit("end_call", { roomId });
+    }
+    endCall();
+  };
+
+  useEffect(() => {
+    const videoEl = localVideoRef.current;
+    if (!videoEl || !localStream) return;
+
+    videoEl.srcObject = localStream;
+
+    return () => {
+      videoEl.srcObject = null;
+    };
+  }, [localStream]);
+
+  return (
+    <div className="relative flex h-full min-h-0 flex-1 flex-col bg-zinc-950 p-4 pb-24">
+      {/* Main Stage: Empty State vs. Dynamic Multi-Peer Grid */}
+      {peerList.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-400">
+          <div className="flex h-16 w-16 animate-pulse items-center justify-center rounded-full bg-zinc-800 text-2xl">
+            <span aria-hidden="true">{isGroup ? "👥" : "📞"}</span>
+          </div>
+          <div className="text-center">
+            <p className="text-lg font-medium text-zinc-200">
+              {isGroup
+                ? "Waiting for others to join..."
+                : status === "calling"
+                  ? "Ringing..."
+                  : "Connecting..."}
+            </p>
+            {isGroup && (
+              <p className="mt-1 text-xs text-zinc-500">
+                Others in this room can join at any time
+              </p>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div
+          className={`grid min-h-0 flex-1 gap-3 ${getGridClasses(peerList.length)}`}
+        >
+          {peerList.map((peer) => (
+            <RemotePeerTile key={peer.peerId} peer={peer} />
+          ))}
+        </div>
+      )}
+
+      {/* Local Video PiP (You) */}
+      <div className="group absolute bottom-24 right-6 z-10 aspect-video w-36 overflow-hidden rounded-xl border-2 border-zinc-700/80 bg-zinc-900 shadow-2xl transition-all sm:w-48">
+        <video
+          ref={localVideoRef}
+          autoPlay
+          playsInline
+          muted
+          className="h-full w-full -scale-x-100 object-cover"
+        />
+        <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm">
+          You {isMicMuted ? "(Muted)" : ""}
+        </span>
+      </div>
+
+      {/* Call Controls Bar */}
+      <div className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-3 rounded-full border border-zinc-800 bg-zinc-900/90 px-4 py-2.5 shadow-2xl backdrop-blur-md">
+        <button
+          type="button"
+          onClick={toggleMic}
+          aria-label={isMicMuted ? "Unmute microphone" : "Mute microphone"}
+          aria-pressed={isMicMuted}
+          className={`rounded-full p-3.5 transition-all ${
+            isMicMuted
+              ? "bg-red-500/20 text-red-400 hover:bg-red-500/30"
+              : "bg-zinc-800 text-white hover:bg-zinc-700"
+          }`}
+        >
+          {isMicMuted ? (
+            <svg
+              aria-hidden="true"
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <line x1="1" y1="1" x2="23" y2="23" />
+              <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6" />
+              <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23" />
+              <line x1="12" y1="19" x2="12" y2="23" />
+              <line x1="8" y1="23" x2="16" y2="23" />
+            </svg>
+          ) : (
+            <svg
+              aria-hidden="true"
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="22" />
+            </svg>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleEndCall}
+          className="rounded-full bg-red-600 px-6 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:bg-red-500 active:scale-95"
+        >
+          End Call
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleCamera}
+          aria-label={isCameraOff ? "Turn camera on" : "Turn camera off"}
+          aria-pressed={isCameraOff}
+          className={`rounded-full p-3.5 transition-all ${
+            isCameraOff
+              ? "bg-red-500/20 text-red-400 hover:bg-red-500/30"
+              : "bg-zinc-800 text-white hover:bg-zinc-700"
+          }`}
+        >
+          {isCameraOff ? (
+            <svg
+              aria-hidden="true"
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <line x1="1" y1="1" x2="23" y2="23" />
+              <path d="M21 17.18V10l-6-4v6.18" />
+              <path d="M9 3h6v4l-1.5-1" />
+              <path d="M2 10v6c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2v-4" />
+            </svg>
+          ) : (
+            <svg
+              aria-hidden="true"
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="m22 8-6 4 6 4V8Z" />
+              <rect x="2" y="6" width="14" height="12" rx="2" ry="2" />
+            </svg>
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
