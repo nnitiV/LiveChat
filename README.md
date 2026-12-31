@@ -149,6 +149,9 @@ Create `ui/.env.local`:
 ```dotenv
 # Used for both Socket.IO and the Next.js /api rewrite destination
 NEXT_PUBLIC_BACKEND_URL="http://localhost:3000"
+
+# Public Web Push key (must match VAPID_PUBLIC_KEY in api/.env)
+NEXT_PUBLIC_VAPID_PUBLIC_KEY="replace-with-vapid-public-key"
 ```
 
 Then start the UI in a second terminal:
@@ -187,6 +190,7 @@ database health.
 | `VAPID_PUBLIC_KEY` | API | Push feature | Public Web Push key |
 | `VAPID_PRIVATE_KEY` | API | Push feature | Private Web Push key |
 | `NEXT_PUBLIC_BACKEND_URL` | UI | No locally | API origin for Socket.IO and `/api` rewrites; defaults to `http://localhost:3000` |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | UI | Push feature | Public Web Push key; must match `VAPID_PUBLIC_KEY` on the API |
 
 Use HTTPS and set `UI_ORIGIN` and `NEXT_PUBLIC_BACKEND_URL` to the real
 deployment origins in production. Refresh cookies are configured as `Secure`
