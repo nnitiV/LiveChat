@@ -8,6 +8,23 @@ data through Prisma; Supabase Storage handles chat attachments.
 
 The live app is available at [live-chat-neon.vercel.app](https://live-chat-neon.vercel.app).
 
+## Screenshots
+
+These screenshots were captured from the live app. The chat screenshot has
+room names, IDs, and message contents hidden for privacy.
+
+### Login
+
+![LiveChat login screen](docs/screenshots/login.png)
+
+### Register
+
+![LiveChat registration screen](docs/screenshots/register.png)
+
+### Chat
+
+![LiveChat chat interface with private content redacted](docs/screenshots/chat-redacted.png)
+
 ## Features
 
 - Account registration and login by email or username.
