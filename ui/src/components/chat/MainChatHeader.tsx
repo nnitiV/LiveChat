@@ -108,17 +108,17 @@ export default function MainChatHeader({
   };
 
   return (
-    <header className="relative z-10 flex h-18 shrink-0 items-center justify-between border-b bg-white px-4 py-3 shadow-sm">
-      <div className="flex items-center gap-4 overflow-hidden">
+    <header className="relative z-10 flex min-h-16 shrink-0 items-center justify-between border-b bg-white px-3 py-3 shadow-sm sm:h-18 sm:px-4">
+      <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden sm:gap-4">
         <button
           className="-ml-2 rounded-lg p-2 text-gray-600 transition-colors hover:bg-gray-100 md:hidden"
           onClick={() => setIsSidebarOpen(true)}
         >
           <HamburguerIcon />
         </button>
-        <div className="flex flex-col overflow-hidden">
+        <div className="flex min-w-0 flex-col overflow-hidden">
           <div className="flex items-center gap-2">
-            <h2 className="truncate text-lg font-bold text-gray-800">
+            <h2 className="truncate text-base font-bold text-gray-800 sm:text-lg">
               {activeRoom ? getRoomDisplayName(activeRoom) : "Select a Room"}
             </h2>
             {activeGroupCall && (
@@ -130,7 +130,7 @@ export default function MainChatHeader({
           </div>
           {activeRoom && (
             <div className="mt-0.5 flex items-center gap-1.5">
-              <span className="truncate font-mono text-xs text-gray-500">
+              <span className="max-w-[38vw] truncate font-mono text-xs text-gray-500 sm:max-w-none">
                 ID: {activeRoom.id}
               </span>
               <button
@@ -149,7 +149,7 @@ export default function MainChatHeader({
       {activeRoom &&
         activeRoom.type !== "AI" &&
         getRoomDisplayName(activeRoom) !== "YOU" && (
-        <div className="relative flex items-center gap-1.5">
+        <div className="relative flex shrink-0 items-center gap-1 sm:gap-1.5">
           {activeGroupCall ? (
             <button
               onClick={handleStartCall}
@@ -159,7 +159,7 @@ export default function MainChatHeader({
                   ? `Join call started by ${activeGroupCall.starterName}`
                   : "Join active group call"
               }
-              className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-emerald-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-emerald-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:px-3.5"
             >
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
@@ -177,7 +177,7 @@ export default function MainChatHeader({
               >
                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
               </svg>
-              <span>Join Call</span>
+              <span className="hidden sm:inline">Join Call</span>
             </button>
           ) : (
             <button
@@ -219,7 +219,7 @@ export default function MainChatHeader({
 
           {/* Dropdown Menu */}
           {isMembersMenuOpen && (
-            <div className="absolute right-0 top-full mt-2 w-72 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-2xl">
+            <div className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-gray-100 bg-white shadow-2xl">
               <div className="flex items-center justify-between border-b bg-gray-50 px-4 py-3">
                 <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
                   Members — {activeRoom.members?.length || 0}

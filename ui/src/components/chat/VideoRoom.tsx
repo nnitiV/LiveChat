@@ -61,7 +61,7 @@ export default function VideoRoom() {
   }, [localStream]);
 
   return (
-    <div className="relative flex h-full min-h-0 flex-1 flex-col bg-zinc-950 p-4 pb-24">
+    <div className="relative flex h-full min-h-0 flex-1 flex-col bg-zinc-950 p-2 pb-24 sm:p-4 sm:pb-24">
       {/* Main Stage: Empty State vs. Dynamic Multi-Peer Grid */}
       {peerList.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-400">
@@ -94,7 +94,7 @@ export default function VideoRoom() {
       )}
 
       {/* Local Video PiP (You) */}
-      <div className="group absolute bottom-24 right-6 z-10 aspect-video w-36 overflow-hidden rounded-xl border-2 border-zinc-700/80 bg-zinc-900 shadow-2xl transition-all sm:w-48">
+      <div className="group absolute bottom-24 right-3 z-10 aspect-video w-28 overflow-hidden rounded-xl border-2 border-zinc-700/80 bg-zinc-900 shadow-2xl transition-all sm:right-6 sm:w-48">
         <video
           ref={localVideoRef}
           autoPlay
@@ -108,13 +108,13 @@ export default function VideoRoom() {
       </div>
 
       {/* Call Controls Bar */}
-      <div className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-3 rounded-full border border-zinc-800 bg-zinc-900/90 px-4 py-2.5 shadow-2xl backdrop-blur-md">
+      <div className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/90 px-2.5 py-2 shadow-2xl backdrop-blur-md sm:gap-3 sm:px-4 sm:py-2.5">
         <button
           type="button"
           onClick={toggleMic}
           aria-label={isMicMuted ? "Unmute microphone" : "Mute microphone"}
           aria-pressed={isMicMuted}
-          className={`rounded-full p-3.5 transition-all ${
+          className={`rounded-full p-3 transition-all sm:p-3.5 ${
             isMicMuted
               ? "bg-red-500/20 text-red-400 hover:bg-red-500/30"
               : "bg-zinc-800 text-white hover:bg-zinc-700"
@@ -162,7 +162,7 @@ export default function VideoRoom() {
         <button
           type="button"
           onClick={handleEndCall}
-          className="rounded-full bg-red-600 px-6 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:bg-red-500 active:scale-95"
+          className="rounded-full bg-red-600 px-4 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:bg-red-500 active:scale-95 sm:px-6"
         >
           End Call
         </button>
@@ -172,7 +172,7 @@ export default function VideoRoom() {
           onClick={toggleCamera}
           aria-label={isCameraOff ? "Turn camera on" : "Turn camera off"}
           aria-pressed={isCameraOff}
-          className={`rounded-full p-3.5 transition-all ${
+          className={`rounded-full p-3 transition-all sm:p-3.5 ${
             isCameraOff
               ? "bg-red-500/20 text-red-400 hover:bg-red-500/30"
               : "bg-zinc-800 text-white hover:bg-zinc-700"

@@ -53,13 +53,13 @@ export default function Register() {
     register({ email, password, username, dateOfBirth });
   };
   return (
-    <div className="md:w-2/5 bg-white shadow-2xl rounded-lg px-6 py-8 mx-auto">
+    <div className="mx-auto w-full max-w-2xl rounded-lg bg-white px-5 py-6 shadow-2xl sm:px-6 sm:py-8 md:w-2/5">
       <h1 className="text-center text-2xl font-bold mb-6">Register</h1>
       <ErrorDiv
         isError={isError || isLocalError}
         errorMessage={localError || errorMessage}
       />
-      <form action="#" className="grid grid-cols-2 gap-5" onSubmit={submitForm}>
+      <form action="#" className="grid grid-cols-1 gap-5 sm:grid-cols-2" onSubmit={submitForm}>
         <TextInputDiv
           label="Email:"
           value={email}
@@ -80,7 +80,7 @@ export default function Register() {
           id="dateOfBirth"
           value={dateOfBirth}
           onChange={(e) => setDateOfBirth(e.target.value)}
-          className="flex flex-col col-span-2 md:col-span-2 mb-4 gap-2"
+          className="col-span-full mb-4 flex flex-col gap-2"
         />
         <TextInputDiv
           label="Password:"
@@ -96,7 +96,7 @@ export default function Register() {
           id="confirmPassword"
           type="password"
         />
-        <Button disabled={isPending} text={isPending ? "Regitering..." : "Register"} className="col-span-2 mt-5" />
+        <Button disabled={isPending} text={isPending ? "Regitering..." : "Register"} className="col-span-full mt-5" />
       </form>
       <hr className="my-4" />
       <div className="text-center flex flex-col gap-2">

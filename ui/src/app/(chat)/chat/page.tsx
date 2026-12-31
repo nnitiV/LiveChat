@@ -140,7 +140,7 @@ export default function Chat() {
   return (
     <>
       {/* Main area */}
-      <div className="flex h-screen w-full overflow-hidden bg-gray-50 font-sans">
+      <div className="flex h-dvh min-h-0 w-full min-w-0 overflow-hidden bg-gray-50 font-sans">
         <Sidebar
           isSidebarOpen={isSidebarOpen}
           setIsSidebarOpen={setIsSidebarOpen}

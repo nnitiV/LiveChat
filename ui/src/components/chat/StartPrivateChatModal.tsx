@@ -10,7 +10,7 @@ type StartPrivateChatModalProps = {
 export default function StartPrivateChatModal({ targetUserForChat, setTargetUserForChat, handleStartPrivateChat }: StartPrivateChatModalProps) {
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm overflow-hidden p-6 flex flex-col gap-4 text-center">
+      <div className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-xl bg-white p-5 text-center shadow-2xl sm:p-6 flex flex-col gap-4">
         <div className="w-12 h-12 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center mx-auto mb-1">
           <MessageIcon />
         </div>

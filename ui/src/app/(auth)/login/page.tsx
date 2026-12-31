@@ -23,7 +23,7 @@ export default function Login() {
     loginUser({ login, password, rememberMe, deviceId });
   };
   return (
-    <div className="md:w-2/5 bg-white shadow-2xl rounded-lg px-6 py-8 mx-auto">
+    <div className="mx-auto w-full max-w-lg rounded-lg bg-white px-5 py-6 shadow-2xl sm:px-6 sm:py-8 md:w-2/5">
       <h1 className="text-center text-2xl font-bold mb-6">Login</h1>
       <ErrorDiv isError={isError} errorMessage={errorMessage} />
       <form action="#" className="flex flex-col gap-5" onSubmit={submitForm}>

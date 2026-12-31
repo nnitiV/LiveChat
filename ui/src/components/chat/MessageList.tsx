@@ -202,7 +202,7 @@ export default function MessageList({
         ref={messagesContainerRef}
         onScroll={handleScroll}
         onPlayCapture={handleMediaPlayCapture}
-        className="flex-1 overflow-y-auto p-4 space-y-4"
+        className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto p-3 sm:p-4"
       >
         {activeRoom?.messages?.map((msg, index) => {
           const isMe = msg.senderId === user?.id && !msg.isAi;
@@ -224,7 +224,7 @@ export default function MessageList({
           return (
             <div
               key={msg.id || index}
-              className={`flex flex-col max-w-[85%] md:max-w-[70%] ${
+              className={`flex max-w-[92%] flex-col md:max-w-[70%] ${
                 isMe ? "ml-auto items-end" : "mr-auto items-start"
               }`}
             >
@@ -259,7 +259,7 @@ export default function MessageList({
 
                 {isEditingThis ? (
                   <div
-                    className={`w-full min-w-57.5 sm:min-w-75 space-y-2 ${
+                    className={`w-full min-w-0 space-y-2 ${
                       hasAttachments ? "px-1.5 pb-1" : "pt-0.5"
                     }`}
                   >

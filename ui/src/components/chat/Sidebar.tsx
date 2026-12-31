@@ -33,7 +33,7 @@ export default function Sidebar({
       {/* Sidebar (Responsive Drawer) */}
       <aside
         className={`
-        fixed inset-y-0 left-0 z-50 w-72 bg-orange-950 text-white shadow-xl
+        fixed inset-y-0 left-0 z-50 w-[min(18rem,88vw)] bg-orange-950 text-white shadow-xl md:w-72
         transform transition-transform duration-300 ease-in-out flex flex-col
         md:relative md:translate-x-0
         ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"}

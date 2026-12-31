@@ -272,7 +272,7 @@ export default function MainChat({
   };
 
   return (
-    <main className="flex-1 flex flex-col h-screen w-full relative bg-[#EFEAE2]">
+    <main className="relative flex h-full min-h-0 min-w-0 w-full flex-1 flex-col bg-[#EFEAE2]">
       {status === "calling" || status === "active" ? (
         <VideoRoom />
       ) : (
@@ -297,7 +297,7 @@ export default function MainChat({
           {/* Input Area */}
           {activeRoom?.type === "PRIVATE" &&
           activeRoom?.status === "PENDING" ? (
-            <div className="p-6 bg-white border-t shrink-0 flex flex-col items-center justify-center text-center">
+            <div className="flex shrink-0 flex-col items-center justify-center border-t bg-white p-4 text-center sm:p-6">
               {checkSenderChat() ? (
                 // SENDER VIEW
                 <WaitingForAcceptance getRoomDisplayName={getRoomDisplayName} />
@@ -311,7 +311,7 @@ export default function MainChat({
             </div>
           ) : (
             // STANDARD CHAT INPUT (For ACTIVE rooms)
-            <div className="p-4 bg-white border-t shrink-0">
+            <div className="shrink-0 border-t bg-white p-2 sm:p-4">
               <div className="max-w-5xl mx-auto space-y-3">
                 {/* Pending Attachments Preview Strip */}
                 {selectedFiles.length > 0 && (
@@ -370,7 +370,7 @@ export default function MainChat({
                 )}
 
                 {/* Input Controls Row */}
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -390,7 +390,7 @@ export default function MainChat({
                       selectedFiles.length >= MAX_ATTACHMENTS
                     }
                     title="Attach files (max 5, up to 10 MB each)"
-                    className="p-3 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-orange-600 disabled:opacity-50 transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0"
+                    className="shrink-0 rounded-full bg-gray-100 p-2.5 text-gray-600 transition-colors hover:bg-gray-200 hover:text-orange-600 disabled:cursor-not-allowed disabled:opacity-50 sm:p-3"
                   >
                     <svg
                       className="w-5 h-5"
@@ -420,7 +420,7 @@ export default function MainChat({
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !isUploading) sendMessage();
                     }}
-                    className="flex-1 bg-gray-100 border-transparent focus:bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-200 rounded-full px-5 py-3 outline-none transition-all disabled:opacity-50"
+                    className="min-w-0 flex-1 rounded-full border-transparent bg-gray-100 px-3 py-3 outline-none transition-all focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-200 disabled:opacity-50 sm:px-5"
                   />
 
                   <button
@@ -442,7 +442,7 @@ export default function MainChat({
                         !activeRoom ||
                         (!message.trim() && selectedFiles.length === 0))
                     }
-                    className={`${isStreaming ? "bg-red-600 hover:bg-red-700" : "bg-orange-600 hover:bg-orange-700"} disabled:bg-gray-400 text-white px-6 py-3 rounded-full font-semibold transition-colors shadow-sm cursor-pointer disabled:cursor-not-allowed shrink-0`}
+                    className={`${isStreaming ? "bg-red-600 hover:bg-red-700" : "bg-orange-600 hover:bg-orange-700"} shrink-0 rounded-full px-4 py-3 font-semibold text-white shadow-sm transition-colors disabled:cursor-not-allowed disabled:bg-gray-400 sm:px-6`}
                   >
                     {isStreaming ? "Stop" : isUploading ? "Uploading..." : "Send"}
                   </button>
