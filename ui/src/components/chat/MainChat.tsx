@@ -51,7 +51,12 @@ export default function MainChat({
 }: MainChatProps) {
   const socket = useGlobalSocket();
   const user = useUserStore((state) => state.user);
-  const { status } = useCallStore();
+  const status = useCallStore((state) => state.status);
+  const isCallMinimized = useCallStore((state) => state.isCallMinimized);
+  const setCallMinimized = useCallStore((state) => state.setCallMinimized);
+  const callRoomId = useCallStore((state) => state.roomId);
+  const endCall = useCallStore((state) => state.endCall);
+  const isCallVisible = status === "calling" || status === "active";
   const {
     rooms,
     activeRoom,
@@ -273,7 +278,7 @@ export default function MainChat({
 
   return (
     <main className="relative flex h-full min-h-0 min-w-0 w-full flex-1 flex-col bg-[#EFEAE2]">
-      {status === "calling" || status === "active" ? (
+      {isCallVisible && !isCallMinimized ? (
         <VideoRoom />
       ) : (
         <>
@@ -287,6 +292,36 @@ export default function MainChat({
             setIsMembersMenuOpen={setIsMembersMenuOpen}
             setIsIdCopied={setIsIdCopied}
           />
+
+          {isCallVisible && isCallMinimized && (
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-emerald-200 bg-emerald-50 px-3 py-2 sm:px-4">
+              <div className="flex min-w-0 items-center gap-2 text-sm font-medium text-emerald-800">
+                <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-emerald-500" />
+                <span className="truncate">Call in progress</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCallMinimized(false)}
+                  className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 sm:text-sm"
+                >
+                  Return to call
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (socket && callRoomId) {
+                      socket.emit("end_call", { roomId: callRoomId });
+                    }
+                    endCall();
+                  }}
+                  className="rounded-lg px-2.5 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 sm:text-sm"
+                >
+                  End
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Message List */}
           <MessageList

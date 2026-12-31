@@ -4,6 +4,7 @@ import { create } from "zustand";
 
 interface CallState {
   status: CallStatus;
+  isCallMinimized: boolean;
   roomId: string | null;
   callerId: string | null;
   callerName: string | null;
@@ -15,6 +16,7 @@ interface CallState {
   // The actual WebRTC objects
   localStream: MediaStream | null;
   screenStream: MediaStream | null;
+  screenAudioContext: AudioContext | null;
   peers: Record<string, PeerConnectionData>; // Mapping of peerId to PeerConnectionData
   activeGroupCalls: Record<string, { starterName?: string }>,
 
@@ -22,6 +24,8 @@ interface CallState {
   toggleMic: () => void;
   toggleCamera: () => void;
   setScreenStream: (stream: MediaStream | null) => void;
+  setScreenAudioContext: (context: AudioContext | null) => void;
+  setCallMinimized: (isMinimized: boolean) => void;
   setIncomingCall: (
     roomId: string,
     callerId: string,
@@ -54,6 +58,7 @@ interface CallState {
 
 export const useCallStore = create<CallState>((set, get) => ({
   status: "idle",
+  isCallMinimized: false,
   isGroup: false,
   roomId: null,
   callerId: null,
@@ -63,17 +68,24 @@ export const useCallStore = create<CallState>((set, get) => ({
   isCameraOff: false,
   localStream: null,
   screenStream: null,
+  screenAudioContext: null,
   peers: {},
   activeGroupCalls: {},
   setIncomingCall: (roomId, callerId, callerName, isGroup, offer) =>
     set({ status: "ringing", roomId, callerId, callerName, isGroup, offer }),
 
   setCalling: (roomId, local) =>
-    set({ status: "calling", roomId, localStream: local }),
+    set({
+      status: "calling",
+      isCallMinimized: false,
+      roomId,
+      localStream: local,
+    }),
 
   setCallActive: (local, roomId?, isGroup?) =>
     set({
       status: "active",
+      isCallMinimized: false,
       localStream: local,
       roomId: roomId ?? get().roomId,
       isGroup: isGroup ?? get().isGroup,
@@ -84,6 +96,7 @@ export const useCallStore = create<CallState>((set, get) => ({
       roomId,
       isGroup,
       status: "active",
+      isCallMinimized: false,
       localStream: local,
     }),
 
@@ -108,11 +121,18 @@ export const useCallStore = create<CallState>((set, get) => ({
     }
   },
   setScreenStream: (stream) => set({ screenStream: stream }),
+  setScreenAudioContext: (context) => set({ screenAudioContext: context }),
+  setCallMinimized: (isMinimized) => set({ isCallMinimized: isMinimized }),
   endCall: () => {
-    const { localStream, screenStream } = get();
+    const { localStream, screenStream, screenAudioContext } = get();
     // Hardware cleanup: turn off the camera light!
     localStream?.getTracks().forEach((track) => track.stop());
     screenStream?.getTracks().forEach((track) => track.stop());
+    if (screenAudioContext && screenAudioContext.state !== "closed") {
+      void screenAudioContext.close().catch((error: unknown) => {
+        console.error("Failed to close screen-share audio context:", error);
+      });
+    }
     const peers = get().peers;
     // Close all peer connections and stop their streams
     Object.values(peers).forEach((peerData) => {
@@ -122,6 +142,7 @@ export const useCallStore = create<CallState>((set, get) => ({
     clearAllPendingCandidates();
     set({
       status: "idle" as CallStatus,
+      isCallMinimized: false,
       isCameraOff: false,
       isMicMuted: false,
       isGroup: false,
@@ -131,6 +152,7 @@ export const useCallStore = create<CallState>((set, get) => ({
       offer: null,
       localStream: null,
       screenStream: null,
+      screenAudioContext: null,
       peers: {},
     });
   },

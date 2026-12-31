@@ -76,7 +76,7 @@ export const startScreenShare = async () => {
 
   const screenStream = await navigator.mediaDevices.getDisplayMedia({
     video: true,
-    audio: false,
+    audio: true,
   });
   const screenTrack = screenStream.getVideoTracks()[0];
   const cameraTrack = store.localStream?.getVideoTracks()[0];
@@ -86,7 +86,36 @@ export const startScreenShare = async () => {
     throw new Error("A camera track is required to share your screen.");
   }
 
+  let audioContext: AudioContext | null = null;
+  let outgoingAudioTrack = screenStream.getAudioTracks()[0];
+  const microphoneTrack = store.localStream?.getAudioTracks()[0];
+  if (outgoingAudioTrack && microphoneTrack) {
+    try {
+      audioContext = new AudioContext();
+      await audioContext.resume();
+      const destination = audioContext.createMediaStreamDestination();
+      audioContext
+        .createMediaStreamSource(new MediaStream([microphoneTrack]))
+        .connect(destination);
+      audioContext
+        .createMediaStreamSource(new MediaStream([outgoingAudioTrack]))
+        .connect(destination);
+      outgoingAudioTrack = destination.stream.getAudioTracks()[0];
+    } catch (error) {
+      screenStream.getTracks().forEach((track) => track.stop());
+      if (audioContext && audioContext.state !== "closed") {
+        try {
+          await audioContext.close();
+        } catch (closeError) {
+          console.error("Failed to close screen-share audio context:", closeError);
+        }
+      }
+      throw error;
+    }
+  }
+
   store.setScreenStream(screenStream);
+  store.setScreenAudioContext(audioContext);
   screenTrack.addEventListener(
     "ended",
     () => {
@@ -97,15 +126,29 @@ export const startScreenShare = async () => {
     { once: true },
   );
 
-  const senders: RTCRtpSender[] = [];
+  const replacedSenders: {
+    sender: RTCRtpSender;
+    previousTrack: MediaStreamTrack | null;
+  }[] = [];
   const results = await Promise.allSettled(
     Object.values(store.peers).map(async ({ connection }) => {
-      const sender = connection
+      const videoSender = connection
         .getSenders()
         .find((peerSender) => peerSender.track?.kind === "video");
-      if (!sender) return;
-      await sender.replaceTrack(screenTrack);
-      senders.push(sender);
+      if (videoSender) {
+        const previousTrack = videoSender.track;
+        await videoSender.replaceTrack(screenTrack);
+        replacedSenders.push({ sender: videoSender, previousTrack });
+      }
+
+      const audioSender = connection
+        .getSenders()
+        .find((peerSender) => peerSender.track?.kind === "audio");
+      if (outgoingAudioTrack && audioSender) {
+        const previousTrack = audioSender.track;
+        await audioSender.replaceTrack(outgoingAudioTrack);
+        replacedSenders.push({ sender: audioSender, previousTrack });
+      }
     }),
   );
 
@@ -114,10 +157,20 @@ export const startScreenShare = async () => {
   );
   if (failedReplacements.length > 0) {
     await Promise.allSettled(
-      senders.map((sender) => sender.replaceTrack(cameraTrack)),
+      replacedSenders.map(({ sender, previousTrack }) =>
+        sender.replaceTrack(previousTrack),
+      ),
     );
     store.setScreenStream(null);
+    store.setScreenAudioContext(null);
     screenStream.getTracks().forEach((track) => track.stop());
+    if (audioContext && audioContext.state !== "closed") {
+      try {
+        await audioContext.close();
+      } catch (error) {
+        console.error("Failed to close screen-share audio context:", error);
+      }
+    }
     throw new Error("Unable to share your screen with all call participants.");
   }
 };
@@ -128,21 +181,41 @@ export const stopScreenShare = async () => {
   if (!screenStream) return;
 
   const cameraTrack = store.localStream?.getVideoTracks()[0] ?? null;
+  const microphoneTrack = store.localStream?.getAudioTracks()[0] ?? null;
   if (cameraTrack) cameraTrack.enabled = !store.isCameraOff;
 
   const results = await Promise.allSettled(
     Object.values(store.peers).map(async ({ connection }) => {
-      const sender = connection
+      const videoSender = connection
         .getSenders()
         .find((peerSender) => peerSender.track?.kind === "video");
-      if (sender) await sender.replaceTrack(cameraTrack);
+      if (videoSender) await videoSender.replaceTrack(cameraTrack);
+
+      const audioSender = connection
+        .getSenders()
+        .find((peerSender) => peerSender.track?.kind === "audio");
+      if (audioSender) await audioSender.replaceTrack(microphoneTrack);
     }),
   );
 
+  const audioContext = store.screenAudioContext;
+  let audioContextCloseFailed = false;
+  if (audioContext && audioContext.state !== "closed") {
+    try {
+      await audioContext.close();
+    } catch (error) {
+      audioContextCloseFailed = true;
+      console.error("Failed to close screen-share audio context:", error);
+    }
+  }
   screenStream.getTracks().forEach((track) => track.stop());
   store.setScreenStream(null);
+  store.setScreenAudioContext(null);
 
-  if (results.some((result) => result.status === "rejected")) {
+  if (
+    audioContextCloseFailed ||
+    results.some((result) => result.status === "rejected")
+  ) {
     throw new Error(
       "Screen sharing stopped, but a camera stream could not be restored.",
     );
