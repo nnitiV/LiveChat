@@ -1,4 +1,12 @@
-import { Prisma, Role, Room, RoomStatus, RoomType, User } from "@prisma/client";
+import {
+  AttachmentStatus,
+  Prisma,
+  Role,
+  Room,
+  RoomStatus,
+  RoomType,
+  User,
+} from "@prisma/client";
 import { MessageType, CreatingRoom, CreateMessagePayload } from "../types/chat.types.js";
 import { prisma } from "../config/db.js";
 import { verifyUploadedBlob } from "../service/storageService.js";
@@ -78,6 +86,7 @@ export const findActiveRoomsByUserId = async (
 
   const rooms = await client.room.findMany({
     where: {
+      status: { not: RoomStatus.DELETED },
       members: {
         some: { userId },
       },
@@ -261,6 +270,9 @@ export const sendMessageToRoom = async (
               fileName: attachment.fileName,
               mimeType: attachment.mimeType,
               size: attachment.size,
+              status: AttachmentStatus.ATTACHED,
+              room: { connect: { id: payload.roomId } },
+              uploader: { connect: { id: payload.senderId } },
             })),
           }
         : undefined,

@@ -27,12 +27,13 @@ interface SocketProviderProps {
 export const SocketProvider = ({ children }: SocketProviderProps) => {
   const [socket, setSocket] = useState<Socket | null>(null);
   const user = useUserStore((state) => state.user);
+  const userId = user?.id;
   const isConnecting = useRef(false);
   const setActiveRoom = useChatStore((state) => state.setActiveRoom);
   const setRooms = useChatStore((state) => state.setRooms);
 
   useEffect(() => {
-    if (!user || isConnecting.current) return;
+    if (!userId || isConnecting.current) return;
     isConnecting.current = true;
     let isRefreshing = false;
 
@@ -93,7 +94,7 @@ export const SocketProvider = ({ children }: SocketProviderProps) => {
       isConnecting.current = false;
       setSocket(null);
     };
-  }, [setActiveRoom, setRooms, user?.id]);
+  }, [setActiveRoom, setRooms, userId]);
 
   return (
     <SocketContext.Provider value={socket}>

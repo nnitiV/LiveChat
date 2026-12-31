@@ -11,7 +11,9 @@ import { createAttachmentReadUrls, verifyUploadedBlob } from "./storageService.j
 const applySignedUrlMap = <T extends { attachments: { blobName: string }[] }>(
   msg: T,
   urlMap: Map<string, string>,
-) => ({
+): Omit<T, "attachments"> & {
+  attachments: (T["attachments"][number] & { url: string })[];
+} => ({
   ...msg,
   attachments: msg.attachments.map((att) => ({
     ...att,
