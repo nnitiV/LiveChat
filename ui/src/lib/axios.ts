@@ -3,8 +3,10 @@ import axios from "axios";
 import { jwtDecode } from "jwt-decode";
 import { redirect } from "next/navigation";
 
+const apiBaseUrl = "/api";
+
 const api = axios.create({
-  baseURL: process.env.BASE_URL || "http://localhost:3000/api",
+  baseURL: apiBaseUrl,
   withCredentials: true,
 });
 
@@ -26,7 +28,7 @@ api.interceptors.response.use(
 
       try {
         const { data } = await axios.post(
-          `${process.env.NEXT_PUBLIC_BASE_URL}/auth/refresh`,
+          `${apiBaseUrl}/auth/refresh`,
           {},
           { withCredentials: true },
         );

@@ -4,6 +4,9 @@ import { LoginUserSchema, RegisterUserSchema } from "../types/user.types.js";
 import { authService } from "../service/authService.js";
 
 const maxTokenAge = 7 * 24 * 60 * 60 * 1000;
+const cookieSameSite: "lax" | "none" =
+  process.env.NODE_ENV === "production" ? "none" : "lax";
+
 export const authController = {
   register: asyncHandler(async (req: Request, res: Response) => {
     const validatedUser = RegisterUserSchema.parse(req.body);
@@ -30,13 +33,13 @@ export const authController = {
       res.cookie("refresh_token", refreshToken, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
+        sameSite: cookieSameSite,
         expires: expiresAt ?? undefined,
       });
     }
     res.cookie("is_logged_in", "true", {
       secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      sameSite: cookieSameSite,
       maxAge: maxTokenAge,
     });
     res.status(200).json({ message: "Logged in!", user, accessToken });
@@ -50,7 +53,7 @@ export const authController = {
     res.clearCookie("refresh_token", {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      sameSite: cookieSameSite,
     });
 
     res.clearCookie("is_logged_in");
@@ -70,7 +73,7 @@ export const authController = {
       res.cookie("refresh_token", refreshToken, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
+        sameSite: cookieSameSite,
         expires: expiresAt ?? undefined,
       });
     }

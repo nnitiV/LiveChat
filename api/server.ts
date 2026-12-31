@@ -3,7 +3,7 @@ import { createApp } from "./src/app.js";
 import { abortAllAiStreams } from "./src/sockets/chatSocket.js";
 import { prisma } from "./src/config/db.js";
 
-const PORT = Number(process.env.BACKEND_PORT) || 3000;
+const PORT = Number(process.env.PORT || process.env.BACKEND_PORT) || 3000;
 const { server, io } = createApp();
 
 server.listen(PORT, () => {

@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ==========================================
+// Enums
+// ==========================================
+
+// VERIFY: exact values used in auth/user services & user.types.ts
+enum UserStatus {
+  OFFLINE
+  ONLINE
+}
+
+// Verified from roomRepository.ts
+enum Role {
+  MEMBER
+  ADMIN
+  OWNER
+}
+
+// VERIFY: add/rename any extra statuses used in roomService.ts
+enum RoomStatus {
+  PENDING
+  ACTIVE
+  DELETED
+}
+
+enum RoomType {
+  PRIVATE
+  GROUP
+  AI
+}
+
+// New single-source-of-truth lifecycle for attachments
+enum AttachmentStatus {
+  PENDING
+  ATTACHED
+  DELETING
+}
+
+// ==========================================
+// Models
+// ==========================================
+
+model User {
+  id          String     @id @default(uuid())
+  email       String     @unique
+  username    String     @unique
+  password    String
+  dateOfBirth DateTime   // or DateTime @db.Date if you only want the calendar date
+  status      UserStatus @default(OFFLINE)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  pushSubscriptions PushSubscription[]
+  devices           UserDevice[]
+  refreshTokens     RefreshToken[]
+  roomMemberships   RoomMember[]
+  attachments       Attachment[]
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model UserDevice {
+  id           String   @id @default(uuid())
+  userId       String
+  deviceId     String
+  deviceName   String
+  os           String
+  lastActiveAt DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceId])
+  @@index([userId, lastActiveAt])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  deviceId  String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceId])
+}
+
+model Room {
+  id        String     @id @default(uuid())
+  name      String     @default("") // Intentionally NOT @unique (createAndJoinRoomMultiple uses "")
+  type      RoomType
+  status    RoomStatus @default(ACTIVE)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  members     RoomMember[]
+  messages    Message[]
+  attachments Attachment[]
+}
+
+model RoomMember {
+  id        String   @id @default(uuid())
+  userId    String
+  roomId    String
+  role      Role     @default(MEMBER)
+  isTyping  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roomId])
+  @@index([roomId, role, createdAt])
+}
+
+model Message {
+  id         String   @id @default(uuid())
+  roomId     String
+  senderId   String   // Kept without FK to User in case AI/system messages use a non-User ID
+  username   String
+  message    String
+  userIdRead String[] @default([])
+  isAi       Boolean  @default(false)
+  isEdited   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  room        Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  attachments Attachment[]
+
+  @@index([roomId, createdAt])
+}
+
+model Attachment {
+  id         String           @id @default(uuid())
+  blobName   String           @unique
+  fileName   String
+  mimeType   String
+  size       Int
+  status     AttachmentStatus @default(PENDING)
+  messageId  String?
+  roomId     String
+  uploaderId String
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  message  Message? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  room     Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  uploader User     @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt]) // For expiring PENDING orphans
+  @@index([status, updatedAt]) // For retrying stuck DELETING rows
+  @@index([messageId])
+  @@index([roomId, uploaderId])
+}
