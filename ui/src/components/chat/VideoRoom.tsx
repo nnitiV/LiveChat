@@ -5,6 +5,10 @@ import { useGlobalSocket } from "@/providers/SocketProvider";
 import RemotePeerTile from "./RemotePeerTile";
 import { startScreenShare, stopScreenShare } from "@/hooks/useWebRTC";
 
+type VideoRoomProps = {
+  isMinimized?: boolean;
+};
+
 const getGridClasses = (count: number): string => {
   if (count <= 1) return "grid-cols-1 grid-rows-1";
   if (count === 2) return "grid-cols-1 md:grid-cols-2 auto-rows-fr";
@@ -12,7 +16,7 @@ const getGridClasses = (count: number): string => {
   return "grid-cols-2 lg:grid-cols-3 auto-rows-fr";
 };
 
-export default function VideoRoom() {
+export default function VideoRoom({ isMinimized = false }: VideoRoomProps) {
   const {
     status,
     roomId,
@@ -75,6 +79,10 @@ export default function VideoRoom() {
     }
   };
 
+  const containerClassName = isMinimized
+    ? "absolute bottom-24 right-3 z-30 flex h-48 w-64 flex-col overflow-hidden rounded-xl border border-zinc-700 bg-zinc-950 shadow-2xl sm:bottom-5 sm:right-5 sm:h-56 sm:w-80"
+    : "relative flex h-full min-h-0 flex-1 flex-col bg-zinc-950 p-2 pb-24 sm:p-4 sm:pb-24";
+
   useEffect(() => {
     const videoEl = localVideoRef.current;
     const previewStream = screenStream ?? localStream;
@@ -88,32 +96,50 @@ export default function VideoRoom() {
   }, [localStream, screenStream]);
 
   return (
-    <div className="relative flex h-full min-h-0 flex-1 flex-col bg-zinc-950 p-2 pb-24 sm:p-4 sm:pb-24">
-      <button
-        type="button"
-        onClick={() => setCallMinimized(true)}
-        className="absolute left-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border border-zinc-700 bg-zinc-900/90 px-3 py-2 text-sm font-medium text-white shadow-lg backdrop-blur-md transition-colors hover:bg-zinc-800"
-        aria-label="Return to chats"
-        title="Return to chats"
-      >
-        <svg
-          aria-hidden="true"
-          xmlns="http://www.w3.org/2000/svg"
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+    <div className={containerClassName}>
+      {isMinimized ? (
+        <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent px-2 py-2">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-white">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+            Call in progress
+          </span>
+          <button
+            type="button"
+            onClick={() => setCallMinimized(false)}
+            className="rounded-md bg-white/15 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/25"
+            aria-label="Expand call"
+            title="Expand call"
+          >
+            Expand
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setCallMinimized(true)}
+          className="absolute left-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border border-zinc-700 bg-zinc-900/90 px-3 py-2 text-sm font-medium text-white shadow-lg backdrop-blur-md transition-colors hover:bg-zinc-800"
+          aria-label="Return to chats"
+          title="Return to chats"
         >
-          <path d="M15 18l-6-6 6-6" />
-          <path d="M9 12h12" />
-          <path d="M3 5v14" />
-        </svg>
-        <span>Chats</span>
-      </button>
+          <svg
+            aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M15 18l-6-6 6-6" />
+            <path d="M9 12h12" />
+            <path d="M3 5v14" />
+          </svg>
+          <span>Chats</span>
+        </button>
+      )}
 
       {/* Main Stage: Empty State vs. Dynamic Multi-Peer Grid */}
       {peerList.length === 0 ? (
@@ -147,7 +173,11 @@ export default function VideoRoom() {
       )}
 
       {/* Local Video PiP (You) */}
-      <div className="group absolute bottom-24 right-3 z-10 aspect-video w-28 overflow-hidden rounded-xl border-2 border-zinc-700/80 bg-zinc-900 shadow-2xl transition-all sm:right-6 sm:w-48">
+      <div
+        className={`group absolute bottom-24 right-3 z-10 aspect-video w-28 overflow-hidden rounded-xl border-2 border-zinc-700/80 bg-zinc-900 shadow-2xl transition-all sm:right-6 sm:w-48 ${
+          isMinimized ? "hidden" : ""
+        }`}
+      >
         <video
           ref={localVideoRef}
           autoPlay
@@ -161,13 +191,21 @@ export default function VideoRoom() {
       </div>
 
       {/* Call Controls Bar */}
-      <div className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/90 px-2.5 py-2 shadow-2xl backdrop-blur-md sm:gap-3 sm:px-4 sm:py-2.5">
+      <div
+        className={`absolute left-1/2 z-10 flex -translate-x-1/2 items-center rounded-full border border-zinc-800 bg-zinc-900/90 shadow-2xl backdrop-blur-md ${
+          isMinimized
+            ? "bottom-2 gap-1 px-1.5 py-1"
+            : "bottom-6 gap-2 px-2.5 py-2 sm:gap-3 sm:px-4 sm:py-2.5"
+        }`}
+      >
         <button
           type="button"
           onClick={toggleMic}
           aria-label={isMicMuted ? "Unmute microphone" : "Mute microphone"}
           aria-pressed={isMicMuted}
-          className={`rounded-full p-3 transition-all sm:p-3.5 ${
+          className={`rounded-full transition-all ${
+            isMinimized ? "p-2" : "p-3 sm:p-3.5"
+          } ${
             isMicMuted
               ? "bg-red-500/20 text-red-400 hover:bg-red-500/30"
               : "bg-zinc-800 text-white hover:bg-zinc-700"
@@ -212,13 +250,15 @@ export default function VideoRoom() {
           )}
         </button>
 
-        <button
-          type="button"
-          onClick={handleEndCall}
-          className="rounded-full bg-red-600 px-4 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:bg-red-500 active:scale-95 sm:px-6"
-        >
-          End Call
-        </button>
+        {!isMinimized && (
+          <button
+            type="button"
+            onClick={handleEndCall}
+            className="rounded-full bg-red-600 px-4 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:bg-red-500 active:scale-95 sm:px-6"
+          >
+            End Call
+          </button>
+        )}
 
         <button
           type="button"
@@ -227,7 +267,9 @@ export default function VideoRoom() {
           title={screenStream ? "Stop sharing screen" : "Share screen"}
           aria-label={screenStream ? "Stop sharing screen" : "Share screen"}
           aria-pressed={Boolean(screenStream)}
-          className={`rounded-full p-3 transition-all sm:p-3.5 ${
+          className={`rounded-full transition-all ${
+            isMinimized ? "p-2" : "p-3 sm:p-3.5"
+          } ${
             screenStream
               ? "bg-orange-500/20 text-orange-300 hover:bg-orange-500/30"
               : "bg-zinc-800 text-white hover:bg-zinc-700"
@@ -255,7 +297,9 @@ export default function VideoRoom() {
           onClick={toggleCamera}
           aria-label={isCameraOff ? "Turn camera on" : "Turn camera off"}
           aria-pressed={isCameraOff}
-          className={`rounded-full p-3 transition-all sm:p-3.5 ${
+          className={`rounded-full transition-all ${
+            isMinimized ? "p-2" : "p-3 sm:p-3.5"
+          } ${
             isCameraOff
               ? "bg-red-500/20 text-red-400 hover:bg-red-500/30"
               : "bg-zinc-800 text-white hover:bg-zinc-700"
