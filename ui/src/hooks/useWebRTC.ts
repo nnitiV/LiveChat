@@ -45,9 +45,14 @@ const createPeerConnection = (
     useCallStore.getState().setPeerStream(targetUserId, event.streams[0]);
   };
 
+  const screenStream = useCallStore.getState().screenStream;
+  const screenTrack = screenStream?.getVideoTracks()[0];
+
   localStream.getTracks().forEach((track) => {
+    if (track.kind === "video" && screenTrack) return;
     pc.addTrack(track, localStream);
   });
+  if (screenTrack) pc.addTrack(screenTrack, localStream);
 
   pc.onicecandidate = (event) => {
     if (event.candidate) {
@@ -60,6 +65,88 @@ const createPeerConnection = (
   };
 
   return pc;
+};
+
+export const startScreenShare = async () => {
+  const store = useCallStore.getState();
+  if (store.screenStream) return;
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    throw new Error("Screen sharing is not supported by this browser.");
+  }
+
+  const screenStream = await navigator.mediaDevices.getDisplayMedia({
+    video: true,
+    audio: false,
+  });
+  const screenTrack = screenStream.getVideoTracks()[0];
+  const cameraTrack = store.localStream?.getVideoTracks()[0];
+
+  if (!screenTrack || !cameraTrack) {
+    screenStream.getTracks().forEach((track) => track.stop());
+    throw new Error("A camera track is required to share your screen.");
+  }
+
+  store.setScreenStream(screenStream);
+  screenTrack.addEventListener(
+    "ended",
+    () => {
+      void stopScreenShare().catch((error: unknown) => {
+        console.error("Failed to restore camera after screen sharing:", error);
+      });
+    },
+    { once: true },
+  );
+
+  const senders: RTCRtpSender[] = [];
+  const results = await Promise.allSettled(
+    Object.values(store.peers).map(async ({ connection }) => {
+      const sender = connection
+        .getSenders()
+        .find((peerSender) => peerSender.track?.kind === "video");
+      if (!sender) return;
+      await sender.replaceTrack(screenTrack);
+      senders.push(sender);
+    }),
+  );
+
+  const failedReplacements = results.filter(
+    (result) => result.status === "rejected",
+  );
+  if (failedReplacements.length > 0) {
+    await Promise.allSettled(
+      senders.map((sender) => sender.replaceTrack(cameraTrack)),
+    );
+    store.setScreenStream(null);
+    screenStream.getTracks().forEach((track) => track.stop());
+    throw new Error("Unable to share your screen with all call participants.");
+  }
+};
+
+export const stopScreenShare = async () => {
+  const store = useCallStore.getState();
+  const screenStream = store.screenStream;
+  if (!screenStream) return;
+
+  const cameraTrack = store.localStream?.getVideoTracks()[0] ?? null;
+  if (cameraTrack) cameraTrack.enabled = !store.isCameraOff;
+
+  const results = await Promise.allSettled(
+    Object.values(store.peers).map(async ({ connection }) => {
+      const sender = connection
+        .getSenders()
+        .find((peerSender) => peerSender.track?.kind === "video");
+      if (sender) await sender.replaceTrack(cameraTrack);
+    }),
+  );
+
+  screenStream.getTracks().forEach((track) => track.stop());
+  store.setScreenStream(null);
+
+  if (results.some((result) => result.status === "rejected")) {
+    throw new Error(
+      "Screen sharing stopped, but a camera stream could not be restored.",
+    );
+  }
 };
 
 export const initiateCall = async (

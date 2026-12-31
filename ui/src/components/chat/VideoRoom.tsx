@@ -1,8 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useCallStore } from "@/store/useCallStore";
 import { useGlobalSocket } from "@/providers/SocketProvider";
 import RemotePeerTile from "./RemotePeerTile";
+import { startScreenShare, stopScreenShare } from "@/hooks/useWebRTC";
 
 const getGridClasses = (count: number): string => {
   if (count <= 1) return "grid-cols-1 grid-rows-1";
@@ -16,6 +17,7 @@ export default function VideoRoom() {
     status,
     roomId,
     localStream,
+    screenStream,
     isMicMuted,
     isCameraOff,
     peers,
@@ -28,6 +30,7 @@ export default function VideoRoom() {
       status: state.status,
       roomId: state.roomId,
       localStream: state.localStream,
+      screenStream: state.screenStream,
       isMicMuted: state.isMicMuted,
       isCameraOff: state.isCameraOff,
       peers: state.peers,
@@ -41,6 +44,7 @@ export default function VideoRoom() {
   const peerList = Object.values(peers);
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const socket = useGlobalSocket();
+  const [isScreenSharePending, setIsScreenSharePending] = useState(false);
 
   const handleEndCall = () => {
     if (socket && roomId) {
@@ -49,16 +53,37 @@ export default function VideoRoom() {
     endCall();
   };
 
+  const handleScreenShare = async () => {
+    if (isScreenSharePending) return;
+    setIsScreenSharePending(true);
+    try {
+      if (screenStream) {
+        await stopScreenShare();
+      } else {
+        await startScreenShare();
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      console.error("Screen sharing failed:", error);
+      alert(
+        error instanceof Error ? error.message : "Unable to share your screen.",
+      );
+    } finally {
+      setIsScreenSharePending(false);
+    }
+  };
+
   useEffect(() => {
     const videoEl = localVideoRef.current;
-    if (!videoEl || !localStream) return;
+    const previewStream = screenStream ?? localStream;
+    if (!videoEl || !previewStream) return;
 
-    videoEl.srcObject = localStream;
+    videoEl.srcObject = previewStream;
 
     return () => {
       videoEl.srcObject = null;
     };
-  }, [localStream]);
+  }, [localStream, screenStream]);
 
   return (
     <div className="relative flex h-full min-h-0 flex-1 flex-col bg-zinc-950 p-2 pb-24 sm:p-4 sm:pb-24">
@@ -100,7 +125,7 @@ export default function VideoRoom() {
           autoPlay
           playsInline
           muted
-          className="h-full w-full -scale-x-100 object-cover"
+          className={`h-full w-full object-cover ${screenStream ? "object-contain" : "-scale-x-100"}`}
         />
         <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm">
           You {isMicMuted ? "(Muted)" : ""}
@@ -165,6 +190,36 @@ export default function VideoRoom() {
           className="rounded-full bg-red-600 px-4 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:bg-red-500 active:scale-95 sm:px-6"
         >
           End Call
+        </button>
+
+        <button
+          type="button"
+          onClick={handleScreenShare}
+          disabled={isScreenSharePending}
+          title={screenStream ? "Stop sharing screen" : "Share screen"}
+          aria-label={screenStream ? "Stop sharing screen" : "Share screen"}
+          aria-pressed={Boolean(screenStream)}
+          className={`rounded-full p-3 transition-all sm:p-3.5 ${
+            screenStream
+              ? "bg-orange-500/20 text-orange-300 hover:bg-orange-500/30"
+              : "bg-zinc-800 text-white hover:bg-zinc-700"
+          } disabled:cursor-wait disabled:opacity-60`}
+        >
+          <svg
+            aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect x="3" y="4" width="18" height="13" rx="2" />
+            <path d="M8 21h8M12 17v4m-3-9 2-2 2 2m-2-2v5" />
+          </svg>
         </button>
 
         <button

@@ -14,12 +14,14 @@ interface CallState {
 
   // The actual WebRTC objects
   localStream: MediaStream | null;
+  screenStream: MediaStream | null;
   peers: Record<string, PeerConnectionData>; // Mapping of peerId to PeerConnectionData
   activeGroupCalls: Record<string, { starterName?: string }>,
 
   // Actions
   toggleMic: () => void;
   toggleCamera: () => void;
+  setScreenStream: (stream: MediaStream | null) => void;
   setIncomingCall: (
     roomId: string,
     callerId: string,
@@ -60,6 +62,7 @@ export const useCallStore = create<CallState>((set, get) => ({
   isMicMuted: false,
   isCameraOff: false,
   localStream: null,
+  screenStream: null,
   peers: {},
   activeGroupCalls: {},
   setIncomingCall: (roomId, callerId, callerName, isGroup, offer) =>
@@ -104,10 +107,12 @@ export const useCallStore = create<CallState>((set, get) => ({
       set({ isCameraOff: !isCameraOff });
     }
   },
+  setScreenStream: (stream) => set({ screenStream: stream }),
   endCall: () => {
-    const { localStream } = get();
+    const { localStream, screenStream } = get();
     // Hardware cleanup: turn off the camera light!
     localStream?.getTracks().forEach((track) => track.stop());
+    screenStream?.getTracks().forEach((track) => track.stop());
     const peers = get().peers;
     // Close all peer connections and stop their streams
     Object.values(peers).forEach((peerData) => {
@@ -125,6 +130,7 @@ export const useCallStore = create<CallState>((set, get) => ({
       callerName: null,
       offer: null,
       localStream: null,
+      screenStream: null,
       peers: {},
     });
   },
